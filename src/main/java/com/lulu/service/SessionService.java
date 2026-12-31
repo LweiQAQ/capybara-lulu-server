@@ -45,11 +45,12 @@ public class SessionService {
   public UserVO buildUserVO(String userId) {
     AppUser user = appUserMapper.selectById(userId);
     if (user == null) {
-      return new UserVO("guest", "游客", null, null, null);
+      return new UserVO("guest", "游客", "", null, null, null);
     }
+    String avatar = user.getAvatar() == null ? "" : user.getAvatar();
     GroupMember approved = approvedMembership(userId);
     if (approved != null) {
-      return new UserVO(user.getId(), user.getNickname(), approved.getRole(),
+      return new UserVO(user.getId(), user.getNickname(), avatar, approved.getRole(),
           toGroupVO(approved.getGroupId()), null);
     }
     GroupMember pending = groupMemberMapper.selectOne(
@@ -58,7 +59,7 @@ public class SessionService {
             .eq(GroupMember::getStatus, GroupMember.STATUS_PENDING)
             .last("limit 1"));
     GroupVO pendingGroup = pending == null ? null : toGroupVO(pending.getGroupId());
-    return new UserVO(user.getId(), user.getNickname(), null, null, pendingGroup);
+    return new UserVO(user.getId(), user.getNickname(), avatar, null, null, pendingGroup);
   }
 
   public GroupVO toGroupVO(Long groupId) {

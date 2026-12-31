@@ -13,6 +13,9 @@ public class UserVO {
   private String id;
   private String nickname;
 
+  /** 头像相对路径，未设置为空串。 */
+  private String avatar;
+
   /** owner / member；未加入任何组为 null。 */
   private String groupRole;
 

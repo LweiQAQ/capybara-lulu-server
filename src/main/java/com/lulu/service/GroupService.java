@@ -232,8 +232,10 @@ public class GroupService {
     List<MemberVO> result = new ArrayList<MemberVO>();
     for (GroupMember member : list) {
       AppUser user = appUserMapper.selectById(member.getUserId());
-      result.add(new MemberVO(member.getUserId(), user == null ? "未知用户" : user.getNickname(),
-          member.getRole(), member.getStatus()));
+      String avatar = user == null || user.getAvatar() == null ? "" : user.getAvatar();
+      result.add(new MemberVO(member.getUserId(),
+          user == null || !StringUtils.hasText(user.getNickname()) ? "未设置昵称" : user.getNickname(),
+          avatar, member.getRole(), member.getStatus()));
     }
     return result;
   }

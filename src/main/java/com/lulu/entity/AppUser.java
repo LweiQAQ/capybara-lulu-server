@@ -13,7 +13,11 @@ public class AppUser {
   @TableId(type = IdType.INPUT)
   private String id;
 
+  /** 微信登录后由用户自行设置，未设置为 null。 */
   private String nickname;
+
+  /** 头像相对路径，如 /files/avatar/xxx.png。 */
+  private String avatar;
 
   private String openid;
 }

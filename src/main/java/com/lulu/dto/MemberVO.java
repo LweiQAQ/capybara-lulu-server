@@ -12,6 +12,7 @@ public class MemberVO {
 
   private String userId;
   private String nickname;
+  private String avatar;
   private String role;
   private String status;
 }

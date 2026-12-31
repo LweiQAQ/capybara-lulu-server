@@ -34,3 +34,7 @@ ALTER TABLE app_user DROP COLUMN role;
 -- 菜品与订单增加家庭组归属
 ALTER TABLE dish ADD COLUMN group_id BIGINT NOT NULL DEFAULT 0 COMMENT '所属家庭组' AFTER id;
 ALTER TABLE order_info ADD COLUMN group_id BIGINT NOT NULL DEFAULT 0 COMMENT '所属家庭组' AFTER id;
+
+-- 头像与可空昵称（微信登录后再设置昵称 / 头像）
+ALTER TABLE app_user MODIFY nickname VARCHAR(64) DEFAULT NULL;
+ALTER TABLE app_user ADD COLUMN avatar VARCHAR(255) DEFAULT '' AFTER nickname;

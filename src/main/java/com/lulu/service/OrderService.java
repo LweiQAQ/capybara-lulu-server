@@ -112,7 +112,7 @@ public class OrderService {
 
     OrderInfo order = new OrderInfo();
     order.setGroupId(groupId);
-    order.setNickname(user.getNickname());
+    order.setNickname(StringUtils.hasText(user.getNickname()) ? user.getNickname() : "家人");
     order.setUserId(user.getId());
     order.setStatus("wait");
     order.setMessage(limit(request.getMessage()));

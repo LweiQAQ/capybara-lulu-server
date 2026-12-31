@@ -37,11 +37,9 @@ public class AuthService {
       user = new AppUser();
       user.setId("wx_" + Integer.toHexString(openid.hashCode()));
       user.setOpenid(openid);
-      user.setNickname(StringUtils.hasText(request.getNickname())
-          ? request.getNickname()
-          : ("用户" + Integer.toHexString(openid.hashCode()).substring(0, 4)));
-    } else if (StringUtils.hasText(request.getNickname())) {
-      user.setNickname(request.getNickname());
+    }
+    if (StringUtils.hasText(request.getNickname())) {
+      user.setNickname(request.getNickname().trim());
     }
     return toResponse(userService.save(user));
   }

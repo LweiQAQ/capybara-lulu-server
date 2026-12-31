@@ -42,7 +42,8 @@ java -jar target/shuiba-lulu-server-1.0.0.jar
 
 启动后服务地址为 `http://localhost:8080/api`。
 
-> **破坏性升级提示**：v2 起 `dish` / `order_info` 增加 `group_id`，`app_user` 移除 `role`。
+> **破坏性升级提示**：v2 起 `dish` / `order_info` 增加 `group_id`，`app_user` 移除 `role`；
+> 随后 `app_user.nickname` 允许为空并新增 `app_user.avatar`（头像以本地文件保存）。
 > 已经存在旧表结构的数据库，请先执行一次 `src/main/resources/db/migration-v2.sql`；
 > 若不需要保留旧数据（历史均为测试数据），直接删库重建即可。
 
@@ -65,8 +66,8 @@ lulu:
     secret: 至少32位字符         # HS256 要求 >= 256 bit，生产务必更换
     ttl-seconds: 2592000       # 令牌有效期，默认 30 天
   wechat:
-    app-id: ''                 # 微信小程序 AppID
-    app-secret: ''             # 微信小程序 AppSecret
+    app-id: '${WECHAT_APP_ID:}'          # 微信小程序 AppID（建议用环境变量注入）
+    app-secret: '${WECHAT_APP_SECRET:}'  # 微信小程序 AppSecret（建议用环境变量注入）
     order-template-id: ''      # 订单通知订阅消息模板 ID，留空则不发送
     miniprogram-state: developer  # 订阅消息跳转版本：developer / trial / formal
 ```
@@ -105,6 +106,8 @@ lulu:
 | POST | `/api/auth/wechat` | 微信登录，返回 `{token,user}` | 公开 |
 | POST | `/api/auth/dev-login` | 本地联调登录 | 公开 |
 | GET | `/api/users/me` | 当前用户 + 所属组 + 待审核组信息 | 公开 |
+| PUT | `/api/users/me/nickname` | 设置昵称 `{nickname}`（1–16 字），返回最新用户 | 登录 |
+| POST | `/api/users/me/avatar` | 上传头像（multipart 字段 `file`），返回 `{url}` | 登录 |
 
 ### 家庭组
 | 方法 | 路径 | 说明 | 权限 |
@@ -150,7 +153,7 @@ lulu:
 
 | 表 | 说明 |
 | --- | --- |
-| `app_user` | 用户：`id` `nickname` `openid`（角色不再全局存储） |
+| `app_user` | 用户：`id`(雪花) `nickname`(可空) `openid` `avatar`（相对路径，可空；角色不再全局存储） |
 | `family_group` | 家庭组：`id`(雪花) `name` `invite_code`(唯一) `owner_id` |
 | `group_member` | 成员关系：`group_id` `user_id`(唯一) `role`(owner/member) `status`(pending/approved) |
 | `dish` | 菜品：`id`(雪花) `group_id` `name` `category` `minutes` `note` `image` `enable` `icon` |
@@ -172,8 +175,16 @@ lulu:
 - 模板字段（`data` 键名需与模板一致）：`thing1` 组名、`thing2` 菜品概况、`thing3` 下单人、`time4` 下单时间。
 - `miniprogram-state` 建议本地联调设 `developer`，正式环境设 `formal`。
 
-## 目录结构
+## 文件上传（头像）
 
+- 端点：`POST /api/users/me/avatar`（multipart 字段名 `file`，仅限 `image/*`，单文件 ≤ 2MB）。
+- 存储：保存到服务本地 `uploads/avatar/`（相对启动目录），文件名 `{userId}-{uuid}.{ext}`，返回相对路径 `/files/avatar/xxx.png`。
+- 访问：由 `WebConfig` 把 `uploads/` 映射为静态资源 `GET /files/**`（**位于根路径，不在 `/api` 之下**）。
+- 数据库：`app_user.avatar` 存相对路径；上传新头像时会删除同一 `uploads/` 目录下的旧文件。
+- 小程序端：登录后用 `<button open-type="chooseAvatar">` 选图并上传，展示时用 `mediaUrl()` 拼接完整地址。
+- `uploads/` 已加入 `.gitignore`，不随仓库提交；生产环境请改为对象存储或挂载持久卷。
+
+## 目录结构
 ```
 src/main/java/com/lulu/
   LuluApplication.java          入口（@MapperScan、@ConfigurationPropertiesScan）
@@ -184,7 +195,7 @@ src/main/java/com/lulu/
   mapper/                       MyBatis-Plus BaseMapper + StatsMapper
   dto/                          请求与视图对象
   service/                      SessionService / GroupService / AuthService / WechatService
-                                / UserService / DishService / OrderService
+                                / UserService / DishService / OrderService / FileStorageService
   controller/                   Auth / User / Group / Dish / Order / Meta
 src/main/resources/
   application.yml
@@ -220,6 +231,6 @@ curl -X POST http://localhost:8080/api/dishes \
 
 ## 待办
 
-- 图片上传接口（替换小程序端 `uni.saveFile` 本地保存）
+- 菜品图片上传接口（头像上传已实现，菜品封面仍走 `image` 字段 / 本地保存）
 - 把 `lulu.jwt.secret`、微信 `app-secret`、数据库密码改为环境变量注入
 - 生产环境启用 HTTPS 并配置合法域名

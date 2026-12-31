@@ -3,7 +3,8 @@
 
 CREATE TABLE IF NOT EXISTS app_user (
   id          VARCHAR(64)  NOT NULL COMMENT '用户 ID',
-  nickname    VARCHAR(64)  NOT NULL COMMENT '昵称',
+  nickname    VARCHAR(64)  DEFAULT NULL COMMENT '昵称（微信登录后由用户设置）',
+  avatar      VARCHAR(255) DEFAULT '' COMMENT '头像相对路径',
   openid      VARCHAR(64)  DEFAULT NULL COMMENT '微信 openid',
   created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

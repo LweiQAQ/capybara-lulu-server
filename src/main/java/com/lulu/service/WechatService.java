@@ -4,10 +4,15 @@ import com.lulu.common.BizException;
 import com.lulu.config.WechatProperties;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
+import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClientException;
@@ -32,7 +37,22 @@ public class WechatService {
   private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
   private final WechatProperties properties;
-  private final RestTemplate restTemplate = new RestTemplate();
+  private final RestTemplate restTemplate = buildRestTemplate();
+
+  /**
+   * 微信接口返回的 JSON 报文 Content-Type 常为 text/plain，而默认的 Jackson 转换器只支持
+   * application/json，会抛 "no suitable HttpMessageConverter found"。这里扩展其支持的媒体类型。
+   */
+  private static RestTemplate buildRestTemplate() {
+    RestTemplate template = new RestTemplate();
+    MappingJackson2HttpMessageConverter jsonConverter = new MappingJackson2HttpMessageConverter();
+    jsonConverter.setSupportedMediaTypes(
+        Arrays.asList(MediaType.APPLICATION_JSON, MediaType.TEXT_PLAIN, MediaType.TEXT_HTML));
+    List<HttpMessageConverter<?>> converters = template.getMessageConverters();
+    converters.removeIf(converter -> converter instanceof MappingJackson2HttpMessageConverter);
+    converters.add(jsonConverter);
+    return template;
+  }
 
   private volatile String cachedToken;
   private volatile long cachedTokenExpireAt;

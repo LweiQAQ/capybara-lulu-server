@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lulu.mapper.StatsMapper">
+
+  <!-- 已完成订单的菜品热度排行：联表 + 分组聚合 -->
+  <select id="rankingOfFinished" resultType="com.lulu.dto.DishRank">
+    SELECT
+      i.name          AS name,
+      SUM(i.quantity) AS n
+    FROM order_item i
+    INNER JOIN order_info o ON o.id = i.order_id
+    WHERE o.status = 'finish'
+    GROUP BY i.name
+    ORDER BY n DESC
+  </select>
+
+</mapper>

@@ -6,6 +6,10 @@ server:
 spring:
   application:
     name: shuiba-lulu-server
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2MB
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/lulu?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
@@ -16,7 +20,6 @@ spring:
       mode: always
       encoding: UTF-8
       schema-locations: classpath:db/schema.sql
-      data-locations: classpath:db/data.sql
   jackson:
     default-property-inclusion: always
     time-zone: Asia/Shanghai
@@ -39,8 +42,8 @@ lulu:
     ttl-seconds: 2592000
   wechat:
     # 微信小程序 AppID / AppSecret（正式登录与订单通知都需要）
-    app-id: ''
-    app-secret: ''
+    app-id: '${WECHAT_APP_ID:}'
+    app-secret: '${WECHAT_APP_SECRET:}'
     # 订单通知（订阅消息）模板 ID，留空则不发送通知
     order-template-id: ''
     # 订阅消息跳转版本：developer / trial / formal

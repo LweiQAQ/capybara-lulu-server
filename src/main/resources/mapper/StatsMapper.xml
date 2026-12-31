@@ -3,7 +3,7 @@
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.lulu.mapper.StatsMapper">
 
-  <!-- 已完成订单的菜品热度排行：联表 + 分组聚合 -->
+  <!-- 指定家庭组内，已完成订单的菜品热度排行：联表 + 分组聚合 -->
   <select id="rankingOfFinished" resultType="com.lulu.dto.DishRank">
     SELECT
       i.name          AS name,
@@ -11,6 +11,7 @@
     FROM order_item i
     INNER JOIN order_info o ON o.id = i.order_id
     WHERE o.status = 'finish'
+      AND o.group_id = #{groupId}
     GROUP BY i.name
     ORDER BY n DESC
   </select>

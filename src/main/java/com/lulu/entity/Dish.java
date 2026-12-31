@@ -16,6 +16,9 @@ public class Dish {
   @JsonSerialize(using = ToStringSerializer.class)
   private Long id;
 
+  /** 所属家庭组。 */
+  private Long groupId;
+
   private String name;
   private String category;
   private Integer minutes;

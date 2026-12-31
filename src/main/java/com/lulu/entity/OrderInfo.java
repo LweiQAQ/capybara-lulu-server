@@ -13,6 +13,9 @@ public class OrderInfo {
   @TableId(type = IdType.ASSIGN_ID)
   private Long id;
 
+  /** 所属家庭组。 */
+  private Long groupId;
+
   private String nickname;
   private String userId;
 

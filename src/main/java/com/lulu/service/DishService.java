@@ -10,14 +10,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+/** 菜品读写：所有操作都以家庭组为边界（groupId 来自登录令牌）。 */
 @Service
 @RequiredArgsConstructor
 public class DishService {
 
   private final DishMapper dishMapper;
 
-  public List<Dish> list(Boolean enable) {
+  public List<Dish> list(Long groupId, Boolean enable) {
     LambdaQueryWrapper<Dish> wrapper = Wrappers.lambdaQuery();
+    wrapper.eq(Dish::getGroupId, groupId);
     if (enable != null) {
       wrapper.eq(Dish::getEnable, enable);
     }
@@ -25,25 +27,27 @@ public class DishService {
     return dishMapper.selectList(wrapper);
   }
 
-  public Dish get(Long id) {
+  public Dish get(Long groupId, Long id) {
     Dish dish = id == null ? null : dishMapper.selectById(id);
-    if (dish == null) {
+    if (dish == null || !groupId.equals(dish.getGroupId())) {
       throw BizException.notFound("菜品不存在");
     }
     return dish;
   }
 
-  public Dish create(Dish dish) {
+  public Dish create(Long groupId, Dish dish) {
     dish.setId(null);
+    dish.setGroupId(groupId);
     normalize(dish, true);
     dishMapper.insert(dish);
     return dishMapper.selectById(dish.getId());
   }
 
   /** 仅更新传入的非空字段（MyBatis-Plus 默认 NOT_NULL 策略）。 */
-  public Dish update(Long id, Dish patch) {
-    Dish current = get(id);
+  public Dish update(Long groupId, Long id, Dish patch) {
+    Dish current = get(groupId, id);
     patch.setId(id);
+    patch.setGroupId(null);
     if (patch.getName() != null) {
       patch.setName(patch.getName().trim());
       if (patch.getName().isEmpty()) {
@@ -57,15 +61,14 @@ public class DishService {
     return dishMapper.selectById(id);
   }
 
-  /** 空请求体时避免生成非法 SQL。 */
   private static boolean isEmptyPatch(Dish patch) {
     return patch.getName() == null && patch.getCategory() == null && patch.getMinutes() == null
         && patch.getNote() == null && patch.getImage() == null && patch.getEnable() == null
         && patch.getIcon() == null;
   }
 
-  public void updateEnable(Long id, Boolean enable) {
-    get(id);
+  public void updateEnable(Long groupId, Long id, Boolean enable) {
+    get(groupId, id);
     Dish patch = new Dish();
     patch.setId(id);
     patch.setEnable(enable == null ? Boolean.TRUE : enable);
@@ -73,8 +76,8 @@ public class DishService {
   }
 
   /** 删除菜品（订单明细保留名称快照，历史订单与统计不受影响）。 */
-  public void remove(Long id) {
-    get(id);
+  public void remove(Long groupId, Long id) {
+    get(groupId, id);
     dishMapper.deleteById(id);
   }
 

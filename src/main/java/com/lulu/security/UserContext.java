@@ -23,10 +23,29 @@ public final class UserContext {
     HOLDER.remove();
   }
 
-  public static CurrentUser requireAdmin() {
+  /** 需要已登录（微信登录）。 */
+  public static CurrentUser requireLogin() {
     CurrentUser user = get();
-    if (!user.isAdmin()) {
-      throw BizException.forbidden("需要管理员权限");
+    if (!user.isLoggedIn()) {
+      throw BizException.unauthorized("请先登录");
+    }
+    return user;
+  }
+
+  /** 需要已经归入某个家庭组（且已通过审核）。 */
+  public static CurrentUser requireMember() {
+    CurrentUser user = requireLogin();
+    if (!user.hasGroup()) {
+      throw BizException.forbidden("请先创建或加入家庭组");
+    }
+    return user;
+  }
+
+  /** 需要组长（本组管理员）权限。 */
+  public static CurrentUser requireOwner() {
+    CurrentUser user = requireMember();
+    if (!user.isOwner()) {
+      throw BizException.forbidden("需要组长权限");
     }
     return user;
   }

@@ -1,6 +1,7 @@
 package com.lulu.controller;
 
 import com.lulu.common.ApiResponse;
+import com.lulu.security.CurrentUser;
 import com.lulu.security.UserContext;
 import com.lulu.service.OrderService;
 import java.util.Arrays;
@@ -32,7 +33,7 @@ public class MetaController {
 
   @GetMapping("/stats/summary")
   public ApiResponse<Map<String, Object>> summary() {
-    UserContext.requireAdmin();
-    return ApiResponse.ok(orderService.summary());
+    CurrentUser user = UserContext.requireOwner();
+    return ApiResponse.ok(orderService.summary(user.getGroupId()));
   }
 }

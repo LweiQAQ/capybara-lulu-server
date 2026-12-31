@@ -4,6 +4,7 @@ import com.lulu.common.ApiResponse;
 import com.lulu.dto.CreateOrderRequest;
 import com.lulu.dto.OrderCreatedVO;
 import com.lulu.dto.OrderVO;
+import com.lulu.security.CurrentUser;
 import com.lulu.security.UserContext;
 import com.lulu.service.OrderService;
 import java.util.List;
@@ -25,35 +26,39 @@ public class OrderController {
   /** 注意：具体路径 /orders/history 优先于 /orders/{id} 匹配。 */
   @GetMapping("/orders/history")
   public ApiResponse<List<OrderVO>> history(@RequestParam(value = "month", required = false) String month) {
-    return ApiResponse.ok(orderService.history(month));
+    CurrentUser user = UserContext.requireMember();
+    return ApiResponse.ok(orderService.history(user.getGroupId(), month));
   }
 
   @GetMapping("/orders")
   public ApiResponse<List<OrderVO>> list(@RequestParam(value = "status", required = false) String status) {
-    return ApiResponse.ok(orderService.list(status));
+    CurrentUser user = UserContext.requireMember();
+    return ApiResponse.ok(orderService.list(user.getGroupId(), status));
   }
 
   @PostMapping("/orders")
   public ApiResponse<OrderCreatedVO> create(@RequestBody CreateOrderRequest request) {
-    return ApiResponse.ok(orderService.create(request, UserContext.get()));
+    CurrentUser user = UserContext.requireMember();
+    return ApiResponse.ok(orderService.create(user.getGroupId(), request, user));
   }
 
   @GetMapping("/orders/{id}")
   public ApiResponse<OrderVO> detail(@PathVariable("id") Long id) {
-    return ApiResponse.ok(orderService.detail(id));
+    CurrentUser user = UserContext.requireMember();
+    return ApiResponse.ok(orderService.detail(user.getGroupId(), id));
   }
 
   @PutMapping("/orders/{id}/confirm")
   public ApiResponse<Void> confirm(@PathVariable("id") Long id) {
-    UserContext.requireAdmin();
-    orderService.transition(id, "confirm", "wait");
+    CurrentUser user = UserContext.requireOwner();
+    orderService.transition(user.getGroupId(), id, "confirm", "wait");
     return ApiResponse.ok(null);
   }
 
   @PutMapping("/orders/{id}/finish")
   public ApiResponse<Void> finish(@PathVariable("id") Long id) {
-    UserContext.requireAdmin();
-    orderService.transition(id, "finish", "confirm");
+    CurrentUser user = UserContext.requireOwner();
+    orderService.transition(user.getGroupId(), id, "finish", "confirm");
     return ApiResponse.ok(null);
   }
 }

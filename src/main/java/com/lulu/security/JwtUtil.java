@@ -12,6 +12,11 @@ import java.util.Date;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+/**
+ * JWT 只承载用户 ID 作为主体。
+ * 所属组与组内角色每次请求由 SessionService 实时从数据库解析，
+ * 这样"移除成员 / 解散组 / 通过审核"能立即生效，无需等令牌过期。
+ */
 @Component
 @RequiredArgsConstructor
 public class JwtUtil {
@@ -22,12 +27,10 @@ public class JwtUtil {
     return Keys.hmacShaKeyFor(properties.getSecret().getBytes(StandardCharsets.UTF_8));
   }
 
-  public String issue(CurrentUser user) {
+  public String issue(String userId) {
     long now = System.currentTimeMillis();
     return Jwts.builder()
-        .setSubject(user.getId())
-        .claim("nickname", user.getNickname())
-        .claim("role", user.getRole())
+        .setSubject(userId)
         .setIssuedAt(new Date(now))
         .setExpiration(new Date(now + properties.getTtlSeconds() * 1000L))
         .signWith(key(), SignatureAlgorithm.HS256)
@@ -35,7 +38,7 @@ public class JwtUtil {
   }
 
   /** 解析失败或过期返回 null。 */
-  public CurrentUser parse(String token) {
+  public String parse(String token) {
     if (token == null || token.isEmpty()) {
       return null;
     }
@@ -45,10 +48,7 @@ public class JwtUtil {
           .build()
           .parseClaimsJws(token)
           .getBody();
-      String role = claims.get("role", String.class);
-      String nickname = claims.get("nickname", String.class);
-      return new CurrentUser(claims.getSubject(), nickname == null ? "" : nickname,
-          role == null ? "user" : role);
+      return claims.getSubject();
     } catch (JwtException | IllegalArgumentException e) {
       return null;
     }
